@@ -1,0 +1,2 @@
+{"name":"BH POS STUDIO","short_name":"BH POS","description":"Manage Smart. Sell Better. — by BH GRAPHICS","start_url":"./","scope":"./","display":"standalone","background_color":"#05070D","theme_color":"#2F5BEA",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

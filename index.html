@@ -1,18 +1,394 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#2F5BEA" />
-    <meta name="description" content="BH POS STUDIO by BH GRAPHICS — Manage Smart. Sell Better." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <title>BH POS STUDIO — by BH GRAPHICS</title>
-  </head>
-  <body>
-    <div id="root">
-      <div style="display:flex;height:100%;align-items:center;justify-content:center;background:#05070D;color:#C9D1DC;font:700 28px system-ui">BH</div>
-    </div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2F5BEA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>BH POS STUDIO — by BH GRAPHICS</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>tailwind.config={darkMode:'class',theme:{extend:{colors:{royal:'#2F5BEA'}}}}</script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:linear-gradient(180deg,#f7f9fd,#e3eafa);min-height:100vh;color:#05070d;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif}
+.dark body{background:linear-gradient(180deg,#05070d,#0b1226 50%,#10204f);color:#e8ecf4}
+.g{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.8);backdrop-filter:blur(14px);border-radius:1rem;padding:1rem}
+.dark .g{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12)}
+.b{background:#2F5BEA;color:#fff;border-radius:.75rem;padding:.55rem 1rem;font-weight:600;font-size:.875rem}
+.b2{border:1px solid #9aa4b8;border-radius:.75rem;padding:.5rem .9rem;font-size:.875rem}
+.i{width:100%;border:1px solid #9aa4b8;border-radius:.75rem;padding:.55rem .75rem;background:transparent;font-size:.875rem}
+.dark select option{background:#0b1226}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<div id="splash" class="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-3 transition-opacity duration-500" style="background:#05070d;color:#e8ecf4"></div>
+<div id="app"></div><div id="modal"></div><div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 z-[70] rounded-xl bg-black/85 px-4 py-2 text-sm text-white hidden"></div>
+<script>
+const K='bhpos1',D0={set:{name:'My Business',addr:'',phone:'',tax:0,foot:'Thank you for your business!',theme:'system',wa:'+94 78 789 9945',logo:''},p:[],c:[],s:[],e:[],m:[],n:0};
+let S;try{S=JSON.parse(localStorage.getItem(K))||{}}catch{S={}}
+S={...D0,...S,set:{...D0.set,...(S.set||{})}};
+let tab='dash',cart=[],selC='',rg='7',arm=null,DL=null;
+try{window.claude&&claude.use('downloads').then(d=>DL=d).catch(()=>{})}catch{}
+const $=s=>document.querySelector(s),r2=n=>Math.round((n+Number.EPSILON)*100)/100,uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=n=>'LKR '+(+n||0).toLocaleString('en-LK',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ld=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const save=()=>{S.m=S.m.slice(-400);try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hidden'),2500)};
+const mq=matchMedia('(prefers-color-scheme: dark)');
+const theme=()=>{const t=S.set.theme;document.documentElement.classList.toggle('dark',t=='dark'||(t=='system'&&mq.matches))};
+mq.addEventListener('change',theme);
+const logo=z=>`<div class="rounded-full flex items-center justify-center font-extrabold shrink-0" style="width:${z}px;height:${z}px;background:linear-gradient(135deg,#3B6BFF,#1B3FB8);border:2px solid #C9D1DC;color:#C9D1DC;font-size:${z*.38}px">BH</div>`;
+const bizLogo=z=>S.set.logo?`<img src="${S.set.logo}" alt="" class="shrink-0 rounded-lg object-contain" style="width:${z}px;height:${z}px">`:'';
+const brand=`<div class="text-center"><div class="font-extrabold tracking-wider">BH POS STUDIO</div><div class="text-xs tracking-[.3em] opacity-70">BY BH GRAPHICS</div><div class="text-[10px] tracking-[.25em] opacity-60 mt-1">MANAGE SMART. SELL BETTER.</div></div>`;
+$('#splash').innerHTML=logo(96)+brand+bizLogo(56)+`<div class="text-sm opacity-80">${esc(S.set.name)}</div>`+'<div class="mt-4 h-6 w-6 animate-spin rounded-full border-2 border-royal/30 border-t-royal"></div>';
+setTimeout(()=>{$('#splash').style.opacity=0;setTimeout(()=>$('#splash').remove(),500)},1300);
+const NAV=[['dash','Dashboard','📊'],['pos','POS Billing','🛒'],['prod','Products','📦'],['inv','Inventory & Purchases','🏬'],['cust','Customers','👥'],['exp','Expenses','💸'],['rep','Reports','📈'],['set','Settings','⚙️']];
+const go=t=>{tab=t;render();scrollTo(0,0)};
+const M=h=>{$('#modal').innerHTML=h?`<div class="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onclick="if(event.target==this)M()"><div class="g !bg-white dark:!bg-[#0b1226] w-full sm:max-w-md max-h-[90vh] overflow-y-auto">${h}</div></div>`:''};
+const fld=(i,l,v='',t='text')=>`<label class="block text-xs mt-2">${l}<input id="${i}" class="i mt-1" type="${t}" ${t=='number'?'step="any" inputmode="decimal"':''} value="${esc(v)}"></label>`;
+const err=m=>{$('#me').textContent=m};
+const btns=(ok,lbl)=>`<div id="me" class="text-red-500 text-sm mt-2"></div><div class="flex gap-2 mt-3"><button class="b flex-1" onclick="${ok}">${lbl}</button><button class="b2" onclick="M()">Cancel</button></div>`;
+const mv=(p,k,q,note)=>({t:new Date().toISOString(),pid:p.id,name:p.name,k,q,note});
+const dl=async(n,txt)=>{if(!DL){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt]));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return}try{await DL.save({filename:n,data:txt})}catch(e){if(e&&e.code!='declined')toast('Could not save the file')}};
+const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+const confirmDel=(k,fn)=>{if(arm==k){arm=null;fn();save();render()}else{arm=k;render();setTimeout(()=>{if(arm==k){arm=null;render()}},3000)}};
+const delBtn=(k,fn)=>`<button class="text-red-500 text-sm px-2" onclick="confirmDel('${k}',()=>{${fn}})">${arm==k?'Sure?':'🗑'}</button>`;
+const empty=m=>`<div class="g text-center text-sm opacity-70 py-8">${m}</div>`;
+const stat=(l,v,c='')=>`<div class="g"><div class="text-xs opacity-60">${l}</div><div class="text-lg font-bold ${c}">${v}</div></div>`;
+
+/* ---------- views ---------- */
+const V={};
+V.dash=()=>{const t=ld(new Date()),ts=S.s.filter(x=>ld(x.t)==t),pr=a=>r2(a.reduce((s,x)=>s+x.net-x.cost,0));
+const low=S.p.filter(p=>p.st<=p.low).length,days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=ld(d),a=S.s.filter(x=>ld(x.t)==k);return{l:d.getDate(),a:a.reduce((s,x)=>s+x.net,0),b:pr(a)}}),mx=Math.max(1,...days.map(d=>Math.max(d.a,d.b)));
+return `<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">${stat('Today’s sales',f(ts.reduce((s,x)=>s+x.total,0)))}${stat('Today’s profit',f(pr(ts)),'text-emerald-600')}${stat('Total revenue',f(S.s.reduce((s,x)=>s+x.total,0)))}${stat('Total expenses',f(S.e.reduce((s,x)=>s+x.a,0)))}${stat('Products',S.p.length)}${stat('Low-stock products',low,low?'text-amber-600':'')}${stat('Customers',S.c.length)}${stat('Sales today',ts.length)}</div>
+<div class="g mt-4"><div class="font-semibold mb-2">Sales analytics — last 7 days</div><div class="flex items-end gap-2 h-40">${days.map(d=>`<div class="flex-1 h-full flex items-end justify-center gap-px" title="${f(d.a)} / ${f(d.b)}"><div class="w-full max-w-[16px] bg-royal rounded-t" style="height:${d.a/mx*100}%"></div><div class="w-full max-w-[16px] bg-emerald-500 rounded-t" style="height:${Math.max(d.b,0)/mx*100}%"></div></div>`).join('')}</div><div class="flex gap-2 text-[10px] opacity-60 mt-1">${days.map(d=>`<div class="flex-1 text-center">${d.l}</div>`).join('')}</div><div class="text-xs mt-2 opacity-70">Blue = net sales · Green = gross profit</div></div>
+<div class="g mt-4"><div class="font-semibold mb-2">Recent transactions</div>${S.s.length?S.s.slice(-6).reverse().map(s=>`<button class="w-full flex justify-between py-2 text-sm text-left" onclick="inv('${s.id}')"><span>${s.no}<span class="block text-xs opacity-60">${new Date(s.t).toLocaleString('en-LK')}</span></span><b>${f(s.total)}</b></button>`).join(''):'<p class="text-sm opacity-70">No sales yet. Open POS Billing to make your first sale.</p>'}</div>`};
+
+V.pos=()=>`<div class="grid lg:grid-cols-[1fr_22rem] gap-4"><section><input id="q" class="i" placeholder="Search, or scan a barcode and press Enter" oninput="grid()" onkeydown="if(event.key=='Enter')scan(this)" autofocus><div id="grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3"></div></section>
+<section class="g space-y-2 h-fit"><div class="font-semibold">Cart</div><div id="lines"></div>
+<div class="flex gap-2"><select id="dt" class="i !w-auto" onchange="drawTot()"><option value="a">Discount LKR</option><option value="p">Discount %</option></select><input id="dv" class="i" type="number" step="any" placeholder="0" oninput="drawTot()"></div><div id="tot"></div>
+<select id="pm" class="i" onchange="$('#pd').value='';drawTot()"><option value="cash">Cash</option><option value="card">Card</option><option value="bank">Bank transfer</option><option value="credit">Credit</option></select>
+<input id="pd" class="i" type="number" step="any" placeholder="Amount received (blank = full)" oninput="drawTot()">
+<div class="flex gap-2"><select id="cu" class="i" onchange="selC=this.value"><option value="">Walk-in customer</option>${S.c.map(c=>`<option value="${c.id}" ${c.id==selC?'selected':''}>${esc(c.name)}${c.phone?' · '+esc(c.phone):''}</option>`).join('')}</select><button class="b2" onclick="custForm('',1)">＋</button></div>
+<button class="b w-full !py-3 text-base" onclick="charge()">CHARGE</button></section></div>`;
+
+V.prod=()=>`<div class="flex flex-wrap gap-2 mb-3"><button class="b" onclick="prodForm('')">＋ Add product</button><button class="b2" onclick="expProd()">Export CSV</button><label class="b2 cursor-pointer">Import CSV<input type="file" accept=".csv,text/csv" hidden onchange="impProd(this)"></label></div>
+<p class="text-xs opacity-60 mb-3">CSV columns: name, barcode, category, buy, sell, stock, low</p>${S.p.length?S.p.map(p=>`<div class="g flex items-center gap-2 mb-2 !p-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(p.name)}</div><div class="text-xs opacity-60 truncate">${[p.cat,p.bc].filter(Boolean).map(esc).join(' · ')||'—'}</div></div><div class="text-right text-sm"><b>${f(p.sell)}</b><div class="text-xs ${p.st<=p.low?'text-amber-600':'opacity-60'}">Stock ${p.st}</div></div><button class="px-2" onclick="prodForm('${p.id}')">✏️</button>${delBtn('p'+p.id,`S.p=S.p.filter(x=>x.id!='${p.id}')`)}</div>`).join(''):empty('No products yet. Add one or import a CSV.')}`;
+
+V.inv=()=>{const ps=[...S.p].sort((a,b)=>(a.st<=a.low?0:1)-(b.st<=b.low?0:1)||a.name.localeCompare(b.name));
+return `<div class="grid grid-cols-2 gap-3 mb-3">${stat('Value at cost',f(S.p.reduce((s,p)=>s+p.st*p.buy,0)))}${stat('Value at retail',f(S.p.reduce((s,p)=>s+p.st*p.sell,0)))}</div>
+${ps.length?ps.map(p=>`<div class="g flex flex-wrap items-center gap-2 mb-2 !p-3"><div class="flex-1 min-w-[8rem]"><div class="font-semibold truncate">${esc(p.name)}</div><div class="text-xs ${p.st<=p.low?'text-amber-600':'opacity-60'}">${p.st<=p.low?'⚠ ':''}Stock ${p.st} · alert at ${p.low}</div></div><button class="b2" onclick="stockForm('${p.id}','in')">＋ Purchase</button><button class="b2" onclick="stockForm('${p.id}','out')">Out</button><button class="b2" onclick="stockForm('${p.id}','adj')">Count</button></div>`).join(''):empty('Add products first.')}
+<div class="g mt-4"><div class="font-semibold mb-2">Recent stock movements</div>${S.m.length?S.m.slice(-15).reverse().map(m=>`<div class="flex justify-between text-sm py-1"><span>${esc(m.name)}<span class="block text-xs opacity-60">${m.k} · ${esc(m.note)} · ${new Date(m.t).toLocaleDateString('en-LK')}</span></span><b class="${m.q<0?'text-red-500':'text-emerald-600'}">${m.q>0?'+':''}${m.q}</b></div>`).join(''):'<p class="text-sm opacity-70">No movements yet.</p>'}</div>`};
+
+V.cust=()=>`<div class="g mb-3 flex justify-between items-center"><div><div class="text-xs opacity-60">Total outstanding</div><div class="text-xl font-bold text-amber-600">${f(S.c.reduce((s,c)=>s+Math.max(c.bal,0),0))}</div></div><button class="b" onclick="custForm('')">＋ Add customer</button></div>${S.c.length?S.c.map(c=>{const n=S.s.filter(s=>s.cid==c.id);return `<div class="g flex items-center gap-2 mb-2 !p-3"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(c.name)}</div><div class="text-xs opacity-60">${esc(c.phone||'No phone')} · ${n.length} purchases · ${f(n.reduce((s,x)=>s+x.total,0))}</div></div><b class="${c.bal>0?'text-amber-600':'opacity-60'}">${f(c.bal)}</b>${c.bal>0?`<button class="b2" onclick="payForm('${c.id}')">Receive</button>`:''}<button class="px-1" onclick="custForm('${c.id}')">✏️</button>${delBtn('c'+c.id,`S.c=S.c.filter(x=>x.id!='${c.id}')`)}</div>`}).join(''):empty('No customers yet.')}`;
+
+V.exp=()=>{const mo=ld(new Date()).slice(0,7),list=[...S.e].sort((a,b)=>b.d.localeCompare(a.d));
+return `<div class="g mb-3"><div class="grid grid-cols-2 gap-2"><input id="ec" class="i" placeholder="Category (rent, salaries…)"><input id="ea" class="i" type="number" step="any" placeholder="Amount LKR"><input id="ed" class="i" placeholder="Description"><input id="edt" class="i" type="date" value="${ld(new Date())}"></div><button class="b mt-2" onclick="addExp()">Add expense</button></div>
+<div class="g mb-3"><div class="text-xs opacity-60">This month</div><div class="text-xl font-bold">${f(S.e.filter(e=>e.d.startsWith(mo)).reduce((s,e)=>s+e.a,0))}</div></div>
+${list.length?list.slice(0,60).map(e=>`<div class="g flex items-center gap-2 mb-2 !p-3"><div class="flex-1 min-w-0"><div class="font-semibold">${esc(e.cat)}</div><div class="text-xs opacity-60">${e.d}${e.desc?' · '+esc(e.desc):''}</div></div><b>${f(e.a)}</b>${delBtn('e'+e.id,`S.e=S.e.filter(x=>x.id!='${e.id}')`)}</div>`).join(''):empty('No expenses recorded.')}`};
+
+V.rep=()=>{const d0=new Date();d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-(+rg-1));const t0=rg=='all'?0:+d0,ss=S.s.filter(x=>+new Date(x.t)>=t0),ee=S.e.filter(e=>rg=='all'||e.d>=ld(d0)),
+net=r2(ss.reduce((s,x)=>s+x.net,0)),cogs=r2(ss.reduce((s,x)=>s+x.cost,0)),ex=r2(ee.reduce((s,e)=>s+e.a,0)),tp={};
+ss.forEach(s=>s.items.forEach(i=>{const o=tp[i.name]||(tp[i.name]={q:0,r:0,c:0});o.q+=i.q;o.r+=i.q*i.price;o.c+=i.q*i.cost}));
+return `<div class="flex flex-wrap gap-2 mb-3">${[['1','Today'],['7','7 days'],['30','30 days'],['all','All time']].map(([k,l])=>`<button class="${rg==k?'b':'b2'}" onclick="rg='${k}';render()">${l}</button>`).join('')}<button class="b2 ml-auto" onclick="expSales()">Export sales CSV</button></div>
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">${stat('Invoices',ss.length)}${stat('Sales (net of discount)',f(net))}${stat('Gross profit',f(net-cogs),'text-emerald-600')}${stat('Net profit (after expenses)',f(net-cogs-ex),net-cogs-ex<0?'text-red-500':'text-emerald-600')}</div>
+<div class="g mb-3"><div class="font-semibold mb-2">Profit & loss</div>${[['Sales (before tax)',net],['Cost of goods sold',-cogs],['Gross profit',net-cogs],['Expenses',-ex],['NET PROFIT',net-cogs-ex]].map(([l,v])=>`<div class="flex justify-between text-sm py-1"><span>${l}</span><b>${f(v)}</b></div>`).join('')}</div>
+<div class="g mb-3"><div class="font-semibold mb-2">Product performance</div>${Object.entries(tp).sort((a,b)=>b[1].r-a[1].r).slice(0,15).map(([n,o])=>`<div class="flex justify-between text-sm py-1"><span>${esc(n)} × ${o.q}</span><span>${f(o.r)} <span class="opacity-60">(${f(o.r-o.c)})</span></span></div>`).join('')||'<p class="text-sm opacity-70">No sales in this period.</p>'}</div>
+<div class="g"><div class="font-semibold mb-2">Sales</div>${ss.length?[...ss].reverse().slice(0,80).map(s=>`<button class="w-full flex justify-between text-sm py-1.5 text-left" onclick="inv('${s.id}')"><span>${s.no}<span class="block text-xs opacity-60">${new Date(s.t).toLocaleString('en-LK')}</span></span><span>${f(s.total)}${s.bal>0?`<span class="block text-xs text-amber-600">due ${f(s.bal)}</span>`:''}</span></button>`).join(''):'<p class="text-sm opacity-70">No sales in this period.</p>'}</div>`};
+
+V.set=()=>{const s=S.set;return `<div class="g max-w-xl">${fld('sn','Business name',s.name)}${fld('sa','Address',s.addr)}${fld('sp','Phone',s.phone)}${fld('sw','WhatsApp number (shown on receipts)',s.wa)}${fld('st','Tax % (0 for none)',s.tax,'number')}${fld('sf','Receipt footer',s.foot)}<button class="b mt-3" onclick="saveSet()">Save settings</button></div>
+<div class="g max-w-xl mt-3"><div class="font-semibold mb-2">Business logo</div><div class="flex items-center gap-3">${S.set.logo?bizLogo(64):'<div class="h-16 w-16 rounded-lg bg-black/5 dark:bg-white/10 flex items-center justify-center text-xs opacity-60">No logo</div>'}<label class="b2 cursor-pointer">Choose logo<input type="file" accept="image/*" hidden onchange="setLogo(this)"></label>${S.set.logo?'<button class="text-red-500 text-sm" onclick="S.set.logo=\'\';save();render()">Remove</button>':''}</div><p class="text-xs opacity-60 mt-2">Shown on receipts, the header and the loading screen. BH POS STUDIO stays as the software brand.</p></div>
+<div class="g max-w-xl mt-3"><div class="font-semibold mb-2">Theme</div><div class="flex gap-2">${['system','light','dark'].map(t=>`<button class="${s.theme==t?'b':'b2'} flex-1 capitalize" onclick="S.set.theme='${t}';save();render()">${t}</button>`).join('')}</div></div>
+<div class="g max-w-xl mt-3"><div class="font-semibold mb-1">Backup & restore</div><p class="text-xs opacity-70 mb-2">All data is stored in this browser on this device. Download a backup regularly.</p><div class="flex flex-wrap gap-2"><button class="b" onclick="dl('bh-pos-backup-'+ld(new Date())+'.json',JSON.stringify(S))">Download backup</button><label class="b2 cursor-pointer">Restore file<input type="file" accept=".json,application/json" hidden onchange="restore(this)"></label>${delBtn('reset',`S={...D0,set:S.set}`)}<span class="text-xs self-center opacity-60">← erase all data</span></div></div>
+<div class="g max-w-xl mt-3 flex items-center gap-4">${logo(52)}${brand}</div>`};
+
+/* ---------- shell ---------- */
+function render(){theme();const cur=NAV.find(n=>n[0]==tab);
+$('#app').innerHTML=`<div class="md:flex min-h-screen"><aside class="hidden md:flex w-60 shrink-0 flex-col gap-1 p-4 sticky top-0 h-screen"><div class="flex items-center gap-3 pb-4">${logo(44)}<div><div class="font-extrabold tracking-wide text-sm">BH POS STUDIO</div><div class="text-[10px] tracking-[.25em] opacity-70">BY BH GRAPHICS</div></div></div>${S.set.logo?`<div class="flex items-center gap-2 px-2 pb-3">${bizLogo(32)}<span class="text-sm font-semibold truncate">${esc(S.set.name)}</span></div>`:''}${NAV.map(n=>`<button onclick="go('${n[0]}')" class="text-left px-3 py-2 rounded-xl text-sm ${tab==n[0]?'bg-royal text-white':'hover:bg-black/5 dark:hover:bg-white/10'}">${n[2]} ${n[1]}</button>`).join('')}</aside>
+<main class="flex-1 min-w-0 p-4 pb-24 md:pb-6 max-w-5xl w-full mx-auto"><div class="flex items-center gap-3 mb-3 md:hidden">${S.set.logo?bizLogo(34):logo(34)}<button class="font-extrabold text-left" onclick="nameForm()" title="Change business name">${esc(S.set.name)} ✏️</button></div><h1 class="text-xl font-bold mb-3 hidden md:block">${cur[1]} <button class="text-sm font-normal opacity-60 hover:opacity-100" onclick="nameForm()" title="Change business name">· ${esc(S.set.name)} ✏️</button></h1>${V[tab]()}</main>
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-40 flex overflow-x-auto border-t border-black/10 bg-white/95 dark:bg-[#0b1226]/95 dark:border-white/10" style="padding-bottom:env(safe-area-inset-bottom,0px)">${NAV.map(n=>`<button onclick="go('${n[0]}')" class="flex-1 min-w-[4.5rem] py-2 text-[10px] ${tab==n[0]?'text-royal font-bold':'opacity-70'}"><div class="text-lg">${n[2]}</div>${n[1].split(' ')[0]}</button>`).join('')}</nav></div>`;
+if(tab=='pos'){grid();drawCart()}}
+
+/* ---------- POS ---------- */
+function grid(){const q=($('#q')?.value||'').trim().toLowerCase(),l=S.p.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.bc||'').toLowerCase()==q||(p.cat||'').toLowerCase().includes(q)).slice(0,60);
+$('#grid').innerHTML=l.length?l.map(p=>`<button class="g !p-3 text-left disabled:opacity-50" ${p.st<=0?'disabled':''} onclick="add('${p.id}')"><div class="text-sm font-semibold line-clamp-2">${esc(p.name)}</div><div class="text-sm text-royal">${f(p.sell)}</div><div class="text-xs opacity-60">${p.st<=0?'Out of stock':'Stock '+p.st}</div></button>`).join(''):`<div class="col-span-full text-sm opacity-70 text-center py-6">${S.p.length?'No matching products.':'No products yet — add some in Products.'}</div>`}
+function scan(i){const v=i.value.trim(),p=S.p.find(x=>x.bc&&x.bc==v);if(p){add(p.id);i.value='';grid()}else if(v)toast('No product with that barcode')}
+function add(pid){const p=S.p.find(x=>x.id==pid),l=cart.find(x=>x.pid==pid);if((l?l.q:0)+1>p.st)return toast('Only '+p.st+' in stock');l?l.q++:cart.push({pid,name:p.name,price:p.sell,cost:p.buy,q:1});drawCart()}
+function qty(i,d){const l=cart[i],p=S.p.find(x=>x.id==l.pid),n=l.q+d;if(n<=0)cart.splice(i,1);else if(n>p.st)return toast('Only '+p.st+' in stock');else l.q=n;drawCart()}
+function drawCart(){$('#lines').innerHTML=cart.length?cart.map((l,i)=>`<div class="flex items-center gap-2 py-1"><div class="flex-1 min-w-0"><div class="text-sm truncate">${esc(l.name)}</div><div class="text-xs opacity-60">${f(l.price)}</div></div><button class="b2 !px-2 !py-0.5" onclick="qty(${i},-1)">−</button><b class="w-6 text-center text-sm">${l.q}</b><button class="b2 !px-2 !py-0.5" onclick="qty(${i},1)">＋</button><div class="w-24 text-right text-sm font-semibold">${f(l.q*l.price)}</div></div>`).join(''):'<p class="text-sm opacity-70 text-center py-3">Cart is empty. Tap a product or scan a barcode.</p>';drawTot()}
+function T(){const sub=r2(cart.reduce((a,l)=>a+l.q*l.price,0)),dv=+$('#dv').value||0,dis=r2(Math.min(Math.max($('#dt').value=='p'?sub*dv/100:dv,0),sub)),tx=r2((sub-dis)*S.set.tax/100),tot=r2(sub-dis+tx),pv=$('#pd').value,pd=pv===''?($('#pm').value=='credit'?0:tot):+pv||0,paid=Math.min(pd,tot);return{sub,dis,tx,tot,paid,chg:r2(Math.max(pd-tot,0)),bal:r2(tot-paid)}}
+function drawTot(){const t=T();$('#tot').innerHTML=`<div class="border-t border-black/10 dark:border-white/10 pt-2 text-sm space-y-1"><div class="flex justify-between"><span>Subtotal</span><span>${f(t.sub)}</span></div>${t.dis?`<div class="flex justify-between"><span>Discount</span><span>-${f(t.dis)}</span></div>`:''}${t.tx?`<div class="flex justify-between"><span>Tax (${S.set.tax}%)</span><span>${f(t.tx)}</span></div>`:''}<div class="flex justify-between text-lg font-bold"><span>Total</span><span>${f(t.tot)}</span></div>${t.chg?`<div class="flex justify-between text-emerald-600 font-semibold"><span>Change</span><span>${f(t.chg)}</span></div>`:''}${t.bal&&cart.length?`<div class="flex justify-between text-amber-600 font-semibold"><span>On credit</span><span>${f(t.bal)}</span></div>`:''}</div>`}
+function charge(){if(!cart.length)return toast('Cart is empty');const t=T(),cu=$('#cu').value;if(t.bal>0.004&&!cu)return toast('Select a customer for credit or part-payment');
+S.n++;const s={id:uid(),no:'INV-'+String(S.n).padStart(5,'0'),t:new Date().toISOString(),cid:cu,items:cart.map(l=>({...l})),sub:t.sub,disc:t.dis,tax:t.tx,total:t.tot,paid:t.paid,bal:t.bal,m:$('#pm').value,net:r2(t.sub-t.dis),cost:r2(cart.reduce((a,l)=>a+l.q*l.cost,0))};
+cart.forEach(l=>{const p=S.p.find(x=>x.id==l.pid);p.st=r2(p.st-l.q);S.m.push(mv(p,'sale',-l.q,s.no))});
+if(cu&&t.bal>0){const c=S.c.find(x=>x.id==cu);c.bal=r2(c.bal+t.bal)}
+S.s.push(s);cart=[];selC='';save();render();inv(s.id)}
+
+/* ---------- invoice ---------- */
+function rcpt(s){const c=S.c.find(x=>x.id==s.cid),row=(a,b,w)=>`<div style="display:flex;justify-content:space-between;gap:8px;${w?'font-weight:bold;font-size:14px':''}"><span>${a}</span><span>${b}</span></div>`;
+return `<div style="font-family:monospace;font-size:12px">${S.set.logo?`<div style="text-align:center"><img src="${S.set.logo}" style="height:56px"></div>`:''}<div style="text-align:center;font-weight:bold;font-size:15px">${esc(S.set.name)}</div><div style="text-align:center">${esc(S.set.addr)}<br>${esc(S.set.phone)}${S.set.wa?'<br>WhatsApp: '+esc(S.set.wa):''}</div><hr>Invoice: ${s.no}<br>${new Date(s.t).toLocaleString('en-LK')}${c?'<br>Customer: '+esc(c.name):''}<hr>${s.items.map(i=>row(esc(i.name)+' × '+i.q,f(i.q*i.price))).join('')}<hr>${row('Subtotal',f(s.sub))}${s.disc?row('Discount','-'+f(s.disc)):''}${s.tax?row('Tax',f(s.tax)):''}${row('TOTAL',f(s.total),1)}${row('Paid ('+s.m+')',f(s.paid))}${s.bal?row('Balance due',f(s.bal),1):''}<hr><div style="text-align:center">${esc(S.set.foot)}<br>BH POS STUDIO by BH GRAPHICS</div></div>`}
+function wa(s){const c=S.c.find(x=>x.id==s.cid);let ph=(c?.phone||'').replace(/\D/g,'');if(ph.startsWith('0'))ph='94'+ph.slice(1);
+const t=[`*${S.set.name}*`,`Invoice ${s.no}`,'',...s.items.map(i=>`${i.name} — ${i.q} x ${f(i.price)} = ${f(i.q*i.price)}`),'',`*Total: ${f(s.total)}*`,`Paid: ${f(s.paid)}`,...(s.bal?[`Balance due: ${f(s.bal)}`]:[]),'',S.set.foot,...(S.set.wa?['WhatsApp: '+S.set.wa]:[])].join('\n');return 'https://wa.me/'+ph+'?text='+encodeURIComponent(t)}
+function inv(sid){const s=S.s.find(x=>x.id==sid);if(!s)return;M(`<h3 class="font-bold text-lg mb-2">Invoice ${s.no}</h3><div class="rounded-xl bg-black/5 dark:bg-white/5 p-3">${rcpt(s)}</div><div class="grid grid-cols-3 gap-2 mt-3"><button class="b" onclick="prt('${s.id}')">🖨 Print</button><button class="b2" onclick="pdf('${s.id}')">⬇ PDF</button><a class="b2 text-center" href="${wa(s)}" target="_blank" rel="noreferrer">WhatsApp</a></div><button class="b2 w-full mt-2" onclick="M()">Done</button>`)}
+function prt(sid){const s=S.s.find(x=>x.id==sid),w=document.createElement('iframe');w.style.cssText='position:fixed;width:0;height:0;border:0';document.body.appendChild(w);const d=w.contentDocument;d.open();d.write('<html><body style="margin:6px;width:290px">'+rcpt(s)+'</body></html>');d.close();setTimeout(()=>{try{w.contentWindow.print()}catch{toast('Printing is blocked here — open the page in a full browser tab')}setTimeout(()=>w.remove(),2000)},250)}
+
+/* ---------- forms ---------- */
+function prodForm(pid){const p=S.p.find(x=>x.id==pid)||{};M(`<h3 class="font-bold text-lg">${pid?'Edit':'Add'} product</h3>${fld('pn','Name *',p.name)}${fld('pb','Barcode',p.bc)}${fld('pc','Category',p.cat)}<div class="grid grid-cols-2 gap-2">${fld('pbuy','Buy price',p.buy??0,'number')}${fld('psell','Sell price',p.sell??0,'number')}${pid?'':fld('pst','Opening stock',0,'number')}${fld('plow','Low-stock level',p.low??5,'number')}</div>${btns(`saveProd('${pid}')`,'Save')}`)}
+function saveProd(pid){const v=k=>$('#'+k).value.trim(),n=k=>+v(k)||0;if(!v('pn'))return err('Name is required');const bc=v('pb');if(bc&&S.p.some(x=>x.bc==bc&&x.id!=pid))return err('That barcode is already used');
+let p=S.p.find(x=>x.id==pid),isNew=!p;if(isNew){p={id:uid(),st:0};S.p.push(p)}Object.assign(p,{name:v('pn'),bc,cat:v('pc'),buy:n('pbuy'),sell:n('psell'),low:n('plow')});if(isNew&&n('pst')>0){p.st=n('pst');S.m.push(mv(p,'in',p.st,'Opening stock'))}save();M();render()}
+function stockForm(pid,k){const p=S.p.find(x=>x.id==pid);M(`<h3 class="font-bold text-lg">${{in:'Purchase / stock in',out:'Stock out',adj:'Stock count'}[k]} — ${esc(p.name)}</h3><p class="text-sm opacity-70">In stock: ${p.st}</p>${fld('sq',k=='adj'?'Counted quantity':'Quantity',k=='adj'?p.st:'','number')}${k=='in'?fld('sc','Unit cost (updates buy price)',p.buy,'number')+fld('ss','Supplier / reference'):fld('ss','Reason')}${btns(`saveStock('${pid}','${k}')`,'Save')}`)}
+function saveStock(pid,k){const p=S.p.find(x=>x.id==pid),q=+$('#sq').value;if(isNaN(q)||q<0||(k!='adj'&&q<=0))return err('Enter a valid quantity');const d=k=='in'?q:k=='out'?-q:r2(q-p.st);if(!d)return err('No change to record');if(p.st+d<0)return err('Not enough stock');p.st=r2(p.st+d);if(k=='in'&&$('#sc').value!=='')p.buy=+$('#sc').value||p.buy;S.m.push(mv(p,k=='in'?'purchase':k,d,$('#ss').value||''));save();M();render()}
+function custForm(cid,fromPos){const c=S.c.find(x=>x.id==cid)||{};M(`<h3 class="font-bold text-lg">${cid?'Edit':'Add'} customer</h3>${fld('cn','Name *',c.name)}${fld('cp','Phone',c.phone)}${btns(`saveCust('${cid}',${fromPos?1:0})`,'Save')}`)}
+function saveCust(cid,fp){const n=$('#cn').value.trim();if(!n)return err('Name is required');let c=S.c.find(x=>x.id==cid);if(!c){c={id:uid(),bal:0};S.c.push(c)}c.name=n;c.phone=$('#cp').value.trim();if(fp)selC=c.id;save();M();render()}
+function payForm(cid){const c=S.c.find(x=>x.id==cid);M(`<h3 class="font-bold text-lg">Receive payment — ${esc(c.name)}</h3><p class="text-sm opacity-70">Owes ${f(c.bal)}</p>${fld('pa','Amount',c.bal,'number')}${btns(`savePay('${cid}')`,'Record payment')}`)}
+function savePay(cid){const c=S.c.find(x=>x.id==cid),a=+$('#pa').value;if(!(a>0))return err('Enter an amount');if(a>c.bal)return err('That is more than the balance');c.bal=r2(c.bal-a);save();M();render();toast('Payment recorded')}
+function addExp(){const a=+$('#ea').value,cat=$('#ec').value.trim();if(!cat||!(a>0))return toast('Enter a category and an amount');S.e.push({id:uid(),cat,desc:$('#ed').value.trim(),a:r2(a),d:$('#edt').value||ld(new Date())});save();render()}
+function saveSet(){const t=+$('#st').value;if(!$('#sn').value.trim())return toast('Business name is required');if(isNaN(t)||t<0||t>100)return toast('Tax must be 0–100');Object.assign(S.set,{name:$('#sn').value.trim(),addr:$('#sa').value.trim(),phone:$('#sp').value.trim(),wa:$('#sw').value.trim(),tax:t,foot:$('#sf').value.trim()});save();render();toast('Settings saved')}
+function nameForm(){M(`<h3 class="font-bold text-lg">Business name</h3><p class="text-xs opacity-70">Shown in the header, on receipts and on the loading screen. You can change it any time.</p>${fld('bn','Business name',S.set.name)}${btns('saveName()','Save')}`);setTimeout(()=>{const i=$('#bn');i&&i.select()},50)}
+function saveName(){const n=$('#bn').value.trim();if(!n)return err('Business name is required');S.set.name=n;save();M();render();toast('Business name updated')}
+async function setLogo(inp){const file=inp.files[0];if(!file)return;try{const b=await createImageBitmap(file),k=Math.min(1,240/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);c.getContext('2d').drawImage(b,0,0,c.width,c.height);S.set.logo=c.toDataURL('image/png');save();render();toast('Logo updated')}catch{toast('Could not read that image')}}
+/* ---------- import / export ---------- */
+function parseCsv(t){const rows=[];let r=[],c='',q=0;t=t.replace(/^\uFEFF/,'');const end=()=>{r.push(c);c='';if(r.some(x=>x.trim()))rows.push(r);r=[]};for(let i=0;i<t.length;i++){const h=t[i];if(q){if(h=='"'){if(t[i+1]=='"'){c+='"';i++}else q=0}else c+=h}else if(h=='"')q=1;else if(h==',')r.push(c),c='';else if(h=='\n'||h=='\r'){if(h=='\r'&&t[i+1]=='\n')i++;end()}else c+=h}end();return rows}
+function expProd(){dl('products.csv',csv([['name','barcode','category','buy','sell','stock','low'],...S.p.map(p=>[p.name,p.bc||'',p.cat||'',p.buy,p.sell,p.st,p.low])]))}
+async function impProd(inp){const file=inp.files[0];if(!file)return;const rows=parseCsv(await file.text()),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase()),g=(r,k)=>(r[h.indexOf(k)]||'').trim();if(!h.includes('name'))return toast('The CSV needs a “name” column');let a=0,u=0;
+rows.forEach(r=>{const name=g(r,'name');if(!name)return;const bc=g(r,'barcode');let p=bc&&S.p.find(x=>x.bc==bc),isNew=!p;if(isNew){p={id:uid(),st:0};S.p.push(p)}Object.assign(p,{name,bc,cat:g(r,'category'),buy:+g(r,'buy')||0,sell:+g(r,'sell')||0,low:g(r,'low')===''?5:+g(r,'low')||0});if(isNew){const st=+g(r,'stock')||0;if(st>0){p.st=st;S.m.push(mv(p,'in',st,'Opening stock'))}a++}else u++});save();render();toast(`Imported ${a} new, ${u} updated`)}
+function expSales(){dl('sales.csv',csv([['invoice','date','customer','total','paid','balance','method'],...S.s.map(s=>[s.no,s.t,(S.c.find(c=>c.id==s.cid)||{}).name||'Walk-in',s.total,s.paid,s.bal,s.m])]))}
+async function restore(inp){const file=inp.files[0];if(!file)return;try{const o=JSON.parse(await file.text());if(!Array.isArray(o.p)||!Array.isArray(o.s))throw 0;S={...D0,...o,set:{...D0.set,...(o.set||{})}};save();render();toast('Backup restored')}catch{toast('That is not a valid backup file')}}
+/* ---------- A4 PDF invoice (BH GRAPHICS design). Print/WhatsApp code above is unchanged. ---------- */
+const fmt=n=>f(n);
+const pdfRender=(()=>{
+const BLUE = [29, 78, 216], NAVY = [15, 23, 42], GRAY = [100, 116, 139], LINE = [226, 232, 240];
+const SOFT = [243, 244, 246], PALE = [232, 240, 254], GREEN = [21, 128, 61], RED = [185, 28, 28], AMBER = [180, 83, 9];
+const METHOD = { cash: 'Cash', card: 'Card', bank_transfer: 'Bank Transfer', credit: 'Credit' };
+const latin = (s) => /^[\u0000-\u00ff]*$/.test(s);
+const W = 210, H = 297, M = 18, R = W - M;
+function renderInvoice(doc, sale, items, biz, buyer, ex = {}) {
+    var _a;
+    const paidFull = Number(sale.balance) <= 0.004;
+    const status = paidFull ? { t: 'Paid', c: GREEN } : Number(sale.paid) > 0 ? { t: 'Partial', c: AMBER } : { t: 'Unpaid', c: RED };
+    function put(s, x, y, o = {}) {
+        var _a, _b, _c, _d;
+        const size = (_a = o.size) !== null && _a !== void 0 ? _a : 9, color = (_b = o.color) !== null && _b !== void 0 ? _b : NAVY;
+        if (!latin(s) && ex.textImg) {
+            const im = ex.textImg(s, size, !!o.bold, color);
+            if (im) {
+                const k = o.maxW && im.wMm > o.maxW ? o.maxW / im.wMm : 1, w = im.wMm * k, h = im.hMm * k;
+                const left = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+                doc.addImage(im.url, 'PNG', left, y - im.baseMm * k, w, h);
+                return;
+            }
+        }
+        doc.setFont((_c = o.font) !== null && _c !== void 0 ? _c : 'helvetica', o.bold ? 'bold' : 'normal');
+        doc.setFontSize(size);
+        doc.setTextColor(color[0], color[1], color[2]);
+        doc.text(s, x, y, { align: (_d = o.align) !== null && _d !== void 0 ? _d : 'left' });
+    }
+    const wrap = (s, w, size, bold = false) => {
+        if (!latin(s))
+            return [s];
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.setFontSize(size);
+        return doc.splitTextToSize(s, w);
+    };
+    const fill = (c) => doc.setFillColor(c[0], c[1], c[2]);
+    const stroke = (c, w) => { doc.setDrawColor(c[0], c[1], c[2]); doc.setLineWidth(w); };
+    const alpha = (a) => { if (doc.GState && doc.setGState)
+        doc.setGState(new doc.GState({ opacity: a })); };
+    if (paidFull) {
+        alpha(0.07);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(110);
+        doc.setTextColor(GREEN[0], GREEN[1], GREEN[2]);
+        const th = 35 * Math.PI / 180, w = doc.getTextWidth('PAID');
+        doc.text('PAID', 105 - Math.cos(th) * w / 2, 150 + Math.sin(th) * w / 2, { angle: 35 });
+        alpha(1);
+    }
+    function logo() {
+        if (ex.logo) {
+            const k = Math.min(20 / ex.logo.w, 20 / ex.logo.h), w = ex.logo.w * k, h = ex.logo.h * k;
+            doc.addImage(ex.logo.url, ex.logo.fmt, M + (20 - w) / 2, 18 + (20 - h) / 2, w, h);
+        }
+        else {
+            fill(BLUE);
+            stroke(LINE, 0.3);
+            doc.circle(M + 9, 27, 9, 'F');
+            const ini = /^bh\s*graphics/i.test(biz.name) ? 'BH' : biz.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'BH';
+            put(latin(ini) ? ini : 'BH', M + 9, 29.2, { size: 12, bold: true, color: [255, 255, 255], align: 'center' });
+        }
+    }
+    logo();
+    put(biz.name, M + 23, 24.5, { size: 13, bold: true, maxW: 86 });
+    let by = 29.5;
+    for (const l of wrap(biz.address || '', 86, 8).slice(0, 2)) {
+        if (l) {
+            put(l, M + 23, by, { size: 8, color: GRAY, maxW: 86 });
+            by += 4;
+        }
+    }
+    if (biz.phone) {
+        put(biz.phone, M + 23, by, { size: 8, color: GRAY });
+        by += 4;
+    }
+    doc.setCharSpace && doc.setCharSpace(1.1);
+    put('INVOICE', R, 22, { size: 7.5, bold: true, color: BLUE, align: 'right' });
+    doc.setCharSpace && doc.setCharSpace(0);
+    put(sale.invoice_no, R, 29.5, { size: 12.5, bold: true, font: 'courier', align: 'right' });
+    fill(status.c);
+    doc.roundedRect(R - 15, 33.5, 15, 5.4, 2.7, 2.7, 'F');
+    put(status.t, R - 7.5, 37.3, { size: 7, bold: true, color: [255, 255, 255], align: 'center' });
+    fill(BLUE);
+    doc.rect(M, 46, R - M, 0.7, 'F');
+    put('BILLED TO', M, 54, { size: 6.5, bold: true, color: GRAY });
+    put((buyer === null || buyer === void 0 ? void 0 : buyer.name) || 'Walk-in Customer', M, 60, { size: 11, bold: true, maxW: 100 });
+    let cy = 65;
+    for (const t of [buyer === null || buyer === void 0 ? void 0 : buyer.phone, buyer === null || buyer === void 0 ? void 0 : buyer.email, buyer === null || buyer === void 0 ? void 0 : buyer.address]) {
+        if (t) {
+            put(t, M, cy, { size: 8.5, color: GRAY, maxW: 100 });
+            cy += 4.6;
+        }
+    }
+    put('SALE TYPE', R, 54, { size: 6.5, bold: true, color: GRAY, align: 'right' });
+    put('Retail Sale', R, 60, { size: 11, bold: true, align: 'right' });
+    put('INVOICE DATE', R, 69.5, { size: 6.5, bold: true, color: GRAY, align: 'right' });
+    put(new Date(sale.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-'), R, 74.5, { size: 9.5, bold: true, align: 'right' });
+    const qtyX = 110, rateX = 138, discX = 163, amtX = R - 4;
+    let y = 84;
+    function tableHead() {
+        fill(BLUE);
+        doc.rect(M, y, R - M, 8.5, 'F');
+        const c = [255, 255, 255];
+        put('Description', M + 4, y + 5.7, { size: 8.5, bold: true, color: c });
+        put('Qty', qtyX, y + 5.7, { size: 8.5, bold: true, color: c, align: 'right' });
+        put('Rate', rateX, y + 5.7, { size: 8.5, bold: true, color: c, align: 'right' });
+        put('Discount', discX, y + 5.7, { size: 8.5, bold: true, color: c, align: 'right' });
+        put('Amount', amtX, y + 5.7, { size: 8.5, bold: true, color: c, align: 'right' });
+        y += 8.5;
+    }
+    tableHead();
+    for (const it of items) {
+        const lines = wrap(it.name, 70, 8.5);
+        const rh = Math.max(9, lines.length * 4.4 + 4.6);
+        if (y + rh > H - 24) {
+            doc.addPage();
+            y = 20;
+            tableHead();
+        }
+        lines.forEach((l, i) => put(l, M + 4, y + 5.8 + i * 4.4, { size: 8.5, maxW: 72 }));
+        put(String(it.qty), qtyX, y + 5.8, { size: 8.5, align: 'right' });
+        put(fmt(it.unit_price), rateX, y + 5.8, { size: 8.5, align: 'right' });
+        put(Number(it.discount) > 0 ? fmt(it.discount) : '-', discX, y + 5.8, { size: 8.5, color: GRAY, align: 'right' });
+        put(fmt(it.line_total), amtX, y + 5.8, { size: 8.5, bold: true, align: 'right' });
+        stroke(LINE, 0.25);
+        doc.line(M, y + rh, R, y + rh);
+        y += rh;
+    }
+    if (y > H - 130) {
+        doc.addPage();
+        y = 20;
+    }
+    y += 8;
+    const tl = 122, tr = R - 2;
+    const row = (label, val, o = {}) => {
+        var _a;
+        put(label, tl, y, { size: o.bold ? 9.5 : 8.5, bold: o.bold, color: o.bold ? NAVY : GRAY });
+        put(val, tr, y, { size: o.bold ? 9.5 : 8.5, bold: true, color: (_a = o.color) !== null && _a !== void 0 ? _a : NAVY, align: 'right' });
+        y += 6.6;
+    };
+    row('Subtotal', fmt(sale.subtotal));
+    if (Number(sale.discount) > 0)
+        row('Discount', '-' + fmt(sale.discount));
+    if (Number(sale.tax) > 0)
+        row('Tax', fmt(sale.tax));
+    stroke(NAVY, 0.5);
+    doc.line(tl - 4, y - 4.2, R, y - 4.2);
+    y += 1;
+    row('Net total', fmt(sale.total), { bold: true });
+    row('Amount paid', fmt(sale.paid));
+    fill(PALE);
+    doc.rect(tl - 4, y - 4.8, R - tl + 4, 7.4, 'F');
+    put('Balance due', tl, y, { size: 9, bold: true });
+    put(fmt(sale.balance), tr, y, { size: 9, bold: true, color: paidFull ? GREEN : RED, align: 'right' });
+    y += 12;
+    const pm = (_a = METHOD[sale.payment_method]) !== null && _a !== void 0 ? _a : sale.payment_method;
+    const payText = paidFull ? `Paid by ${pm}` : Number(sale.paid) > 0 ? `Paid ${fmt(sale.paid)} by ${pm} - ${fmt(sale.balance)} remaining on credit` : 'Sale on credit - payment pending';
+    fill(SOFT);
+    doc.roundedRect(M, y, R - M, 10, 2.5, 2.5, 'F');
+    put(payText, M + 4, y + 6.4, { size: 8.5, color: [55, 65, 81] });
+    y += 20;
+    stroke(LINE, 0.3);
+    doc.line(M, y, R, y);
+    put(`Thank you for choosing ${biz.name}.`, M, y + 29, { size: 8.5, bold: true, color: [71, 85, 105], maxW: 110 });
+    if (biz.footer && !/^thank you for your business!?$/i.test(biz.footer.trim()))
+        put(biz.footer, M, y + 34, { size: 7.5, color: GRAY, maxW: 110 });
+    stamp(R - 14.5, y + 19, 13.5, biz.name);
+    put('Authorized & Verified', R, y + 37.5, { size: 7, bold: true, color: [71, 85, 105], align: 'right' });
+    put('Generated by BH GRAPHICS POS SYSTEM', W / 2, H - 9, { size: 6.5, color: [148, 163, 184], align: 'center' });
+    function stamp(cx, cy2, r, name) {
+        alpha(0.9);
+        stroke(BLUE, 0.55);
+        doc.circle(cx, cy2, r, 'S');
+        stroke(BLUE, 0.2);
+        doc.circle(cx, cy2, r - 1.7, 'S');
+        doc.circle(cx, cy2, r - 8.4, 'S');
+        const arc = (txt, rad, top, maxAngle) => {
+            const chars = [...txt];
+            let fs = 4.6, ws = [], total = 0;
+            for (let n = 0; n < 6; n++) {
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(fs);
+                ws = chars.map(c => doc.getTextWidth(c));
+                total = ws.reduce((a, b) => a + b, 0) + 0.3 * (chars.length - 1);
+                if (total / rad <= maxAngle || fs <= 3)
+                    break;
+                fs = Math.max(3, fs * (maxAngle * rad) / total * 0.98);
+            }
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(fs);
+            doc.setTextColor(BLUE[0], BLUE[1], BLUE[2]);
+            let cum = 0;
+            chars.forEach((c, i) => {
+                const a = (cum + ws[i] / 2 - total / 2) / rad;
+                cum += ws[i] + 0.3;
+                if (top) {
+                    const px = cx + rad * Math.sin(a), py = cy2 - rad * Math.cos(a);
+                    doc.text(c, px - Math.cos(a) * ws[i] / 2, py - Math.sin(a) * ws[i] / 2, { angle: -a * 180 / Math.PI });
+                }
+                else {
+                    const px = cx + rad * Math.sin(a), py = cy2 + rad * Math.cos(a);
+                    doc.text(c, px - Math.cos(a) * ws[i] / 2, py + Math.sin(a) * ws[i] / 2, { angle: a * 180 / Math.PI });
+                }
+            });
+        };
+        const top = (latin(name) ? name : 'BUSINESS').toUpperCase().slice(0, 26);
+        arc(top, r - 6.3, true, 2.5);
+        arc('AUTHORIZED & VERIFIED', r - 3.7, false, 2.0);
+        stroke(BLUE, 0.5);
+        doc.circle(cx, cy2, 4.4, 'S');
+        stroke(BLUE, 0.9);
+        doc.line(cx - 2.2, cy2 + 0.1, cx - 0.7, cy2 + 1.6);
+        doc.line(cx - 0.7, cy2 + 1.6, cx + 2.3, cy2 - 1.7);
+        alpha(1);
+    }
+}
+
+return renderInvoice})();
+function pdfTextImg(s,pt,bold,rgb){try{const k=4,mm=0.3528/k,fo=(bold?'bold ':'')+pt*k+'px "Noto Sans Sinhala","Iskoola Pota","Nirmala UI","Noto Sans Tamil","Latha",Arial,sans-serif',c=document.createElement('canvas'),x=c.getContext('2d');x.font=fo;const w=Math.ceil(x.measureText(s).width)+4,h=Math.ceil(pt*k*1.6);c.width=w;c.height=h;x.font=fo;x.fillStyle='rgb('+rgb.join(',')+')';x.textBaseline='alphabetic';x.fillText(s,2,pt*k*1.15);return{url:c.toDataURL('image/png'),wMm:w*mm,hMm:h*mm,baseMm:pt*k*1.15*mm}}catch{return null}}
+async function pdf(sid){const s=S.s.find(x=>x.id==sid);if(!s)return;if(!window.jspdf)return toast('PDF tool is still loading — try again in a moment');
+const c=S.c.find(x=>x.id==s.cid),nm=(S.set.name||'').trim(),
+sale={invoice_no:s.no,created_at:s.t,subtotal:s.sub,discount:s.disc,tax:s.tax,total:s.total,paid:s.paid,balance:s.bal,payment_method:s.m=='bank'?'bank_transfer':s.m},
+items=s.items.map((i,k)=>({id:'i'+k,name:i.name,qty:i.q,unit_price:i.price,discount:0,line_total:r2(i.q*i.price)})),
+biz={name:!nm||nm=='My Business'?'BH GRAPHICS':nm,address:S.set.addr||'',phone:[S.set.phone,S.set.wa?'WhatsApp: '+S.set.wa:''].filter(Boolean).join('  |  '),footer:S.set.foot||''};
+let logo=null;if(S.set.logo){try{const im=new Image();im.src=S.set.logo;await im.decode();logo={url:S.set.logo,fmt:'PNG',w:im.width,h:im.height}}catch{}}
+try{const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});pdfRender(doc,sale,items,biz,c?{name:c.name,phone:c.phone}:null,{logo,textImg:pdfTextImg});doc.setProperties({title:s.no,author:biz.name,creator:'BH GRAPHICS POS SYSTEM'});await dl(s.no+'.pdf',doc.output('blob'))}catch(e){toast('Could not create the PDF')}}
+
+render();
+</script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+</body>
 </html>
